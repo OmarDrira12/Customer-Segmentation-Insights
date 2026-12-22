@@ -99,14 +99,17 @@ Isolation Forest, Local Outlier Factor et distance de Mahalanobis pour repérer 
 │   ├── raw/              # CSV Kaggle (non versionné)
 │   └── processed/
 ├── notebooks/
-│   ├── 01_eda.ipynb
-│   ├── 02_feature_engineering.ipynb
-│   ├── 03_dimensionality_reduction.ipynb
-│   ├── 04_clustering.ipynb
-│   ├── 05_anomaly_detection.ipynb
-│   └── 06_segment_profiling.ipynb
-├── src/                  # fonctions réutilisables
-├── reports/figures/
+│   ├── 01_EDA.ipynb
+│   ├── 02_features_Engineering.ipynb
+│   ├── 03_Standarisation.ipynb
+│   ├── 04_dimensionality_reduction.ipynb
+│   ├── 05_clustering.ipynb
+│   ├── 06_anomaly_detection.ipynb
+│   ├── 07_profilage_et_interpretation.ipynb
+│   └── 08_recommendation_business.ipynb
+├── static/segmentation-dashboard.html
+├── app.py                # application Streamlit
+├── prepare_streamlit_data.py
 ├── requirements.txt
 └── README.md
 ```
@@ -125,10 +128,19 @@ kaggle datasets download -d datascikhan/e-commerce-customer-behavior-dataset-202
 jupyter lab
 ```
 
-**requirements.txt (suggestion) :** `pandas numpy scikit-learn matplotlib seaborn plotly umap-learn hdbscan scipy jupyterlab`
+### Application Streamlit
+
+Après avoir généré `data/processed/df_scaled.csv` et `customers_clusters.csv` avec les notebooks de préparation et de clustering :
+
+```bash
+python prepare_streamlit_data.py
+streamlit run app.py
+```
+
+Le script crée `customers_clusters_k3.csv` avec K-Means (`k=3`, `n_init=20`, `random_state=42`). L’application affiche les effectifs et parts du CA, les profils et actions par segment, les relances churn, les anomalies, ainsi qu’un onglet Clients avec recherche par ID, pays ou montant, filtre de segment, pagination et export CSV. Le tableau utilise les étiquettes K-Means exactes. Les données clients restent hors Git ; chaque utilisateur doit les préparer localement.
 
 ## 🛠️ Stack
-Python · pandas · scikit-learn · UMAP · HDBSCAN · Plotly · Jupyter
+Python · pandas · scikit-learn · Streamlit · Jupyter
 
 ## ⚖️ Limites & pistes d'amélioration
 - Le clustering dépend fortement des variables choisies et de leur échelle
