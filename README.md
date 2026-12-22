@@ -85,7 +85,7 @@ Isolation Forest, Local Outlier Factor et distance de Mahalanobis pour repérer 
 - `[ex. 18 % des clients génèrent 52 % du chiffre d'affaires]`
 - `[ex. un segment à forte activité mais fort taux de retour]`
 
-## 💡 Recommandations business
+## 08 — Recommandations business
 - 🎯 **Ciblage :** campagnes différenciées par segment
 - 🔁 **Rétention :** relance des segments à risque avant le churn
 - 💎 **Montée en gamme :** offres de cross-sell pour les segments à fort potentiel
@@ -104,7 +104,8 @@ Isolation Forest, Local Outlier Factor et distance de Mahalanobis pour repérer 
 │   ├── 03_dimensionality_reduction.ipynb
 │   ├── 04_clustering.ipynb
 │   ├── 05_anomaly_detection.ipynb
-│   └── 06_segment_profiling.ipynb
+│   ├── 07_profilage_et_interpretation.ipynb
+│   └── 08_recommendation_business.ipynb
 ├── src/                  # fonctions réutilisables
 ├── reports/figures/
 ├── requirements.txt
