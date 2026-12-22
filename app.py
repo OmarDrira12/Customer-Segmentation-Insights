@@ -96,14 +96,18 @@ with st.sidebar:
         default=clusters,
         format_func=lambda value: f"{value} · {SEGMENTS.get(value, {}).get('name', 'Segment')}",
     )
-    search = st.text_input("Rechercher un client", placeholder="ID ou nom")
+    search = st.text_input("Rechercher un client", placeholder="ID, pays ou montant dépensé")
     min_churn = st.slider("Score de churn minimum", 0, 100, 0, 5)
 
 filtered = customers[customers["cluster"].isin(selected_clusters)].copy()
 if search:
-    matches = filtered["Customer_ID"].astype(str).str.contains(search, case=False, na=False)
-    if "Customer_Name" in filtered:
-        matches |= filtered["Customer_Name"].astype(str).str.contains(search, case=False, na=False)
+    searchable_columns = [
+        column for column in ["Customer_ID", "Customer_Name", "Country", "Total_Spending_USD"]
+        if column in filtered
+    ]
+    matches = pd.Series(False, index=filtered.index)
+    for column in searchable_columns:
+        matches |= filtered[column].astype(str).str.contains(search, case=False, na=False)
     filtered = filtered[matches]
 if "Churn_Risk_Score" in filtered and min_churn:
     filtered = filtered[filtered["Churn_Risk_Score"] >= min_churn]
@@ -116,85 +120,98 @@ c2.metric("Poids clients", f"{100 * len(filtered) / len(customers):.2f} %" if le
 c3.metric("CA filtré", money(filtered_revenue))
 c4.metric("Poids dans le CA", f"{revenue_share:.2f} %")
 
-st.subheader("Vue d’ensemble des segments")
-summary = customers.groupby("cluster").agg(
-    Clients=("Customer_ID", "size"),
-    CA_USD=("Total_Spending_USD", "sum"),
-    Depenses_medianes=("Total_Spending_USD", "median"),
-    Commandes_med=("Completed_Orders", "median") if "Completed_Orders" in customers else ("Customer_ID", "size"),
-    Sessions_med=("Total_Sessions", "median") if "Total_Sessions" in customers else ("Customer_ID", "size"),
-    Recence_med=("Recency_Days", "median") if "Recency_Days" in customers else ("Customer_ID", "size"),
-).reset_index()
-summary["Segment"] = summary["cluster"].map(customers.drop_duplicates("cluster").set_index("cluster")["Segment"])
-summary["Poids clients (%)"] = 100 * summary["Clients"] / len(customers)
-summary["Poids CA (%)"] = 100 * summary["CA_USD"] / total_revenue if total_revenue else 0
-summary["Action recommandée"] = summary["cluster"].map(
-    {cluster: SEGMENTS.get(cluster, {}).get("action", "Analyser le profil et définir une campagne ciblée.") for cluster in clusters}
-)
+tab_overview, tab_clients = st.tabs(["Segments & recommandations", "Clients"])
 
-left, right = st.columns([1.15, 0.85])
-with left:
-    st.dataframe(
-        summary[["cluster", "Segment", "Clients", "Poids clients (%)", "CA_USD", "Poids CA (%)", "Depenses_medianes", "Commandes_med", "Sessions_med", "Recence_med"]],
-        hide_index=True, use_container_width=True,
-        column_config={
-            "cluster": st.column_config.NumberColumn("Segment #", format="%d"),
-            "CA_USD": st.column_config.NumberColumn("CA total", format="$%.2f"),
-            "Depenses_medianes": st.column_config.NumberColumn("Dépenses médianes", format="$%.2f"),
-            "Poids clients (%)": st.column_config.NumberColumn("Poids clients", format="%.2f %%"),
-            "Poids CA (%)": st.column_config.NumberColumn("Poids CA", format="%.2f %%"),
-            "Commandes_med": st.column_config.NumberColumn("Commandes médianes", format="%.1f"),
-            "Sessions_med": st.column_config.NumberColumn("Sessions médianes", format="%.1f"),
-            "Recence_med": st.column_config.NumberColumn("Récence médiane (j)", format="%.1f"),
-        },
+with tab_overview:
+    st.subheader("Vue d’ensemble des segments")
+    summary = customers.groupby("cluster").agg(
+        Clients=("Customer_ID", "size"),
+        CA_USD=("Total_Spending_USD", "sum"),
+        Depenses_medianes=("Total_Spending_USD", "median"),
+        Commandes_med=("Completed_Orders", "median") if "Completed_Orders" in customers else ("Customer_ID", "size"),
+        Sessions_med=("Total_Sessions", "median") if "Total_Sessions" in customers else ("Customer_ID", "size"),
+        Recence_med=("Recency_Days", "median") if "Recency_Days" in customers else ("Customer_ID", "size"),
+    ).reset_index()
+    summary["Segment"] = summary["cluster"].map(customers.drop_duplicates("cluster").set_index("cluster")["Segment"])
+    summary["Poids clients (%)"] = 100 * summary["Clients"] / len(customers)
+    summary["Poids CA (%)"] = 100 * summary["CA_USD"] / total_revenue if total_revenue else 0
+    summary["Action recommandée"] = summary["cluster"].map(
+        {cluster: SEGMENTS.get(cluster, {}).get("action", "Analyser le profil et définir une campagne ciblée.") for cluster in clusters}
     )
-with right:
-    st.markdown("**Part du chiffre d’affaires par segment**")
-    chart = summary.set_index("Segment")[["Poids CA (%)"]]
-    st.bar_chart(chart, height=230)
 
-st.subheader("Profil et action métier")
-profile_cluster = st.selectbox(
-    "Choisir un segment à examiner", options=clusters,
-    format_func=lambda value: f"{value} · {SEGMENTS.get(value, {}).get('name', 'Segment')}",
-)
-profile = summary.loc[summary["cluster"] == profile_cluster].iloc[0]
-p1, p2, p3 = st.columns(3)
-p1.metric("Taille", f"{integer(profile['Clients'])} clients", f"{profile['Poids clients (%)']:.2f} % de la base")
-p2.metric("Chiffre d’affaires", money(profile["CA_USD"]), f"{profile['Poids CA (%)']:.2f} % du CA")
-p3.metric("Dépenses médianes", money(profile["Depenses_medianes"]))
-st.info(SEGMENTS.get(profile_cluster, {}).get("action", "Analyser le profil du segment et créer une campagne ciblée."))
+    left, right = st.columns([1.15, 0.85])
+    with left:
+        st.dataframe(
+            summary[["cluster", "Segment", "Clients", "Poids clients (%)", "CA_USD", "Poids CA (%)", "Depenses_medianes", "Commandes_med", "Sessions_med", "Recence_med"]],
+            hide_index=True, use_container_width=True,
+            column_config={
+                "cluster": st.column_config.NumberColumn("Segment #", format="%d"),
+                "CA_USD": st.column_config.NumberColumn("CA total", format="$%.2f"),
+                "Depenses_medianes": st.column_config.NumberColumn("Dépenses médianes", format="$%.2f"),
+                "Poids clients (%)": st.column_config.NumberColumn("Poids clients", format="%.2f %%"),
+                "Poids CA (%)": st.column_config.NumberColumn("Poids CA", format="%.2f %%"),
+                "Commandes_med": st.column_config.NumberColumn("Commandes médianes", format="%.1f"),
+                "Sessions_med": st.column_config.NumberColumn("Sessions médianes", format="%.1f"),
+                "Recence_med": st.column_config.NumberColumn("Récence médiane (j)", format="%.1f"),
+            },
+        )
+    with right:
+        st.markdown("**Part du chiffre d’affaires par segment**")
+        chart = summary.set_index("Segment")[["Poids CA (%)"]]
+        st.bar_chart(chart, height=230)
 
-st.subheader("Clients à relancer ou à examiner")
-segment_customers = filtered[filtered["cluster"] == profile_cluster].copy()
-if "Churn_Risk_Score" in segment_customers:
-    at_risk = segment_customers[segment_customers["Churn_Risk_Score"] >= 60]
-    st.write(f"**Relance churn :** {integer(len(at_risk))} client(s) de ce segment ont un score de churn ≥ 60.")
-else:
-    at_risk = pd.DataFrame()
+    st.subheader("Profil et action métier")
+    profile_cluster = st.selectbox(
+        "Choisir un segment à examiner", options=clusters,
+        format_func=lambda value: f"{value} · {SEGMENTS.get(value, {}).get('name', 'Segment')}",
+    )
+    profile = summary.loc[summary["cluster"] == profile_cluster].iloc[0]
+    p1, p2, p3 = st.columns(3)
+    p1.metric("Taille", f"{integer(profile['Clients'])} clients", f"{profile['Poids clients (%)']:.2f} % de la base")
+    p2.metric("Chiffre d’affaires", money(profile["CA_USD"]), f"{profile['Poids CA (%)']:.2f} % du CA")
+    p3.metric("Dépenses médianes", money(profile["Depenses_medianes"]))
+    st.info(SEGMENTS.get(profile_cluster, {}).get("action", "Analyser le profil du segment et créer une campagne ciblée."))
 
-if ANOMALIES_FILE.exists():
-    anomalies = load_anomalies(ANOMALIES_FILE)
-    method_col = next((name for name in anomalies.columns if name.startswith("Nombre de méthodes")), None)
-    if method_col and "Customer_ID" in anomalies:
-        flagged_ids = anomalies.loc[pd.to_numeric(anomalies[method_col], errors="coerce") >= 2, "Customer_ID"]
-        flagged = segment_customers[segment_customers["Customer_ID"].isin(flagged_ids)]
-        st.write(f"**Contrôle des anomalies :** {integer(len(flagged))} client(s) signalés par au moins deux méthodes dans ce segment.")
-        if not flagged.empty:
-            columns = [c for c in ["Customer_ID", "Customer_Name", "Total_Spending_USD", "Completed_Orders", "Returned_Orders", "Cancelled_Orders", "Churn_Risk_Score"] if c in flagged]
-            st.dataframe(flagged[columns].head(100), hide_index=True, use_container_width=True)
-            st.caption("Un signal atypique n’est pas une preuve de fraude ; vérifiez commandes, retours et montants avant toute intervention.")
-else:
-    st.caption("Export d’anomalies absent : le contrôle correspondant n’est pas affiché.")
+    st.subheader("Clients à relancer ou à examiner")
+    segment_customers = filtered[filtered["cluster"] == profile_cluster].copy()
+    if "Churn_Risk_Score" in segment_customers:
+        at_risk = segment_customers[segment_customers["Churn_Risk_Score"] >= 60]
+        st.write(f"**Relance churn :** {integer(len(at_risk))} client(s) de ce segment ont un score de churn ≥ 60.")
+    else:
+        at_risk = pd.DataFrame()
 
-st.subheader("Détail des clients filtrés")
-display_columns = [c for c in ["Customer_ID", "Customer_Name", "Segment", "Total_Spending_USD", "Completed_Orders", "Total_Sessions", "Recency_Days", "Churn_Risk_Score", "Preferred_Category", "Loyalty_Tier"] if c in filtered]
-st.dataframe(filtered[display_columns], hide_index=True, use_container_width=True)
-st.download_button(
-    "Télécharger les clients filtrés (CSV)",
-    filtered[display_columns].to_csv(index=False).encode("utf-8-sig"),
-    file_name="clients_segments_k3.csv", mime="text/csv",
-)
+    if ANOMALIES_FILE.exists():
+        anomalies = load_anomalies(ANOMALIES_FILE)
+        method_col = next((name for name in anomalies.columns if name.startswith("Nombre de méthodes")), None)
+        if method_col and "Customer_ID" in anomalies:
+            flagged_ids = anomalies.loc[pd.to_numeric(anomalies[method_col], errors="coerce") >= 2, "Customer_ID"]
+            flagged = segment_customers[segment_customers["Customer_ID"].isin(flagged_ids)]
+            st.write(f"**Contrôle des anomalies :** {integer(len(flagged))} client(s) signalés par au moins deux méthodes dans ce segment.")
+            if not flagged.empty:
+                columns = [c for c in ["Customer_ID", "Customer_Name", "Total_Spending_USD", "Completed_Orders", "Returned_Orders", "Cancelled_Orders", "Churn_Risk_Score"] if c in flagged]
+                st.dataframe(flagged[columns].head(100), hide_index=True, use_container_width=True)
+                st.caption("Un signal atypique n’est pas une preuve de fraude ; vérifiez commandes, retours et montants avant toute intervention.")
+    else:
+        st.caption("Export d’anomalies absent : le contrôle correspondant n’est pas affiché.")
+
+with tab_clients:
+    st.subheader("Détail des clients filtrés")
+    display_columns = [c for c in ["Customer_ID", "Segment", "Country", "Customer_Age", "Completed_Orders", "Total_Spending_USD", "Churn_Risk_Score"] if c in filtered]
+    page_size = st.selectbox("Clients par page", [25, 50, 100], index=0)
+    page_count = max(1, (len(filtered) + page_size - 1) // page_size)
+    if "client_page" not in st.session_state:
+        st.session_state.client_page = 1
+    st.session_state.client_page = min(st.session_state.client_page, page_count)
+    page = st.number_input("Page", min_value=1, max_value=page_count, step=1, key="client_page")
+    start = (int(page) - 1) * page_size
+    page_rows = filtered.iloc[start : start + page_size]
+    st.caption(f"Affichage de {integer(start + 1) if len(filtered) else 0} à {integer(min(start + page_size, len(filtered)))} sur {integer(len(filtered))} client(s) · affectations K-Means k=3")
+    st.dataframe(page_rows[display_columns], hide_index=True, use_container_width=True)
+    st.download_button(
+        "Télécharger les clients filtrés (CSV)",
+        filtered[display_columns].to_csv(index=False).encode("utf-8-sig"),
+        file_name="clients_segments_k3.csv", mime="text/csv",
+    )
 
 with st.expander("Méthode et limites"):
     st.markdown(

@@ -137,7 +137,7 @@ python prepare_streamlit_data.py
 streamlit run app.py
 ```
 
-Le script crée `customers_clusters_k3.csv` avec K-Means (`k=3`, `n_init=20`, `random_state=42`). L’application affiche les effectifs et parts du CA, les profils et actions par segment, les relances churn, les anomalies et un tableau client filtrable avec export CSV. Les données clients restent hors Git ; chaque utilisateur doit les préparer localement.
+Le script crée `customers_clusters_k3.csv` avec K-Means (`k=3`, `n_init=20`, `random_state=42`). L’application affiche les effectifs et parts du CA, les profils et actions par segment, les relances churn, les anomalies, ainsi qu’un onglet Clients avec recherche par ID, pays ou montant, filtre de segment, pagination et export CSV. Le tableau utilise les étiquettes K-Means exactes. Les données clients restent hors Git ; chaque utilisateur doit les préparer localement.
 
 ## 🛠️ Stack
 Python · pandas · scikit-learn · Streamlit · Jupyter
