@@ -1,154 +1,336 @@
-# 🛒 Segmentation Non Supervisée des Clients E-Commerce (2026)
+# 🛒 Customer Segmentation & Insights
 
-> **Qui sont vraiment mes clients ?** Découverte de profils comportementaux cachés grâce au clustering, à la réduction de dimension et à la détection d'anomalies, puis traduction en recommandations marketing actionnables.
+**Unsupervised Machine Learning for E-Commerce Customer Segmentation**
 
-![Python](https://img.shields.io/badge/Python-3.11-blue) ![scikit-learn](https://img.shields.io/badge/scikit--learn-unsupervised-orange) ![Status](https://img.shields.io/badge/status-en%20cours-yellow)
+An end-to-end data science project focused on discovering hidden customer behavioral patterns through exploratory data analysis, feature engineering, dimensionality reduction, clustering and anomaly detection. The project transforms customer data into actionable business insights through an interactive Streamlit dashboard.
 
 ---
 
-## 📌 Contexte & problématique
+## 📌 1. Project Overview
 
-Une plateforme e-commerce dispose de milliers de clients, mais traiter tout le monde de la même façon gaspille du budget marketing et passe à côté des clients à forte valeur.
+E-commerce platforms collect large amounts of customer data. However, treating all customers in the same way can lead to inefficient marketing campaigns and missed business opportunities.
 
-**Question métier :** *peut-on identifier, sans aucune étiquette, des groupes de clients au comportement homogène, et comment agir différemment sur chacun ?*
+This project aims to identify distinct customer groups based on their purchasing behavior, engagement, spending patterns and other behavioral indicators.
 
-**Objectifs :**
-1. Segmenter la base clients (clustering).
-2. Visualiser et interpréter les segments (réduction de dimension).
-3. Détecter les comportements atypiques (fraude potentielle, clients VIP, churn silencieux).
-4. Proposer une stratégie marketing par segment.
+### Main Objectives
 
-## 📂 Données
+- Explore and understand customer behavior through EDA.
+- Prepare and transform data for machine learning.
+- Apply dimensionality reduction techniques.
+- Compare clustering configurations and determine an appropriate number of clusters.
+- Identify unusual customer behaviors using anomaly detection algorithms.
+- Interpret customer segments and derive business recommendations.
+- Develop an interactive dashboard to explore segmentation results.
 
-- **Source :** [E-Commerce Customer Behavior Dataset 2026](https://www.kaggle.com/datasets/datascikhan/e-commerce-customer-behavior-dataset-2026) (Kaggle, auteur : `datascikhan`)
-- **Taille :** `[À COMPLÉTER : n lignes × n colonnes]`
-- **Variables clés :** `[À COMPLÉTER : ex. âge, dépenses, fréquence d'achat, panier moyen, catégories, retours, canal, satisfaction…]`
-- **Licence :** `[À COMPLÉTER depuis la page Kaggle]`
+---
 
-> ⚠️ Les données ne sont pas versionnées dans ce dépôt. Télécharge-les depuis Kaggle et place le CSV dans `data/raw/`.
+## 📂 2. Dataset
 
-## 🧭 Méthodologie
+**Dataset:** [E-Commerce Customer Behavior Dataset 2026](https://www.kaggle.com/datasets/datascikhan/e-commerce-customer-behavior-dataset-2026)
 
-```
-Données brutes → Nettoyage → Feature engineering → Standardisation
-      → Réduction de dimension (PCA / UMAP) → Clustering → Validation
-      → Profilage des segments → Détection d'anomalies → Recommandations
-```
+The dataset contains customer-related information describing purchasing activity, spending behavior, engagement and customer satisfaction.
 
-### 1. Exploration & nettoyage
-- Valeurs manquantes, doublons, types, outliers
-- Distributions, corrélations, déséquilibres
+### Key Features
 
-### 2. Feature engineering (le cœur de la valeur ajoutée)
-- Variables **RFM** si les dates sont disponibles : Récence, Fréquence, Montant
-- Ratios : panier moyen, taux de retour, part de remise utilisée
-- Encodage des catégorielles (one-hot / target-free), transformation log des variables asymétriques
-- Standardisation (`StandardScaler` ou `RobustScaler`)
+The project works with customer attributes such as:
 
-### 3. Réduction de dimension
-| Méthode | Usage |
+- `Customer_ID`: Unique customer identifier.
+- `Customer_Age`: Customer age.
+- `Country`: Customer location.
+- `Total_Spending_USD`: Total customer spending.
+- `Completed_Orders`: Number of completed orders.
+- `Total_Sessions`: Number of customer sessions.
+- `Customer_Lifetime_Value_USD`: Customer lifetime value.
+- `Customer_Satisfaction_Score`: Customer satisfaction.
+- `Churn_Risk_Score`: Customer churn risk indicator.
+- `Recency_Days`: Number of days since the last purchase.
+
+**Note:** The dataset itself is not stored in this repository. The processed files must be generated locally before running the dashboard.
+
+---
+
+## 🧭 3. Project Methodology
+
+The project follows a structured data science workflow:
+
+**Data Exploration → Feature Engineering → Standardization → Dimensionality Reduction → Clustering → Anomaly Detection → Customer Profiling → Business Recommendations**
+
+### 3.1 Exploratory Data Analysis (EDA)
+
+The first stage focuses on understanding the dataset and identifying important patterns.
+
+- Dataset structure and statistical summaries.
+- Missing values and duplicate records.
+- Univariate and multivariate analysis.
+- Feature distributions and correlations.
+- Identification of potential outliers.
+- Exploration of customer purchasing behavior.
+
+### 3.2 Feature Engineering
+
+This stage prepares the original dataset for machine learning.
+
+- Selection of relevant customer features.
+- Creation and transformation of useful variables.
+- Handling numerical and categorical data where appropriate.
+- Preparation of the feature matrix for subsequent analysis.
+
+### 3.3 Data Standardization
+
+Standardization ensures that features with different numerical scales do not disproportionately influence distance-based algorithms.
+
+The project uses a standardized feature matrix for the clustering process.
+
+### 3.4 Dimensionality Reduction
+
+Dimensionality reduction helps simplify the representation of customer data while preserving relevant information.
+
+Principal Component Analysis (PCA) is used to study the data structure and support visualization and analysis.
+
+### 3.5 Customer Clustering
+
+K-Means is used to group customers according to similarities in their behavioral characteristics.
+
+The project investigates different values of K and evaluates clustering quality using internal validation metrics:
+
+- Elbow Method.
+- Silhouette Score.
+- Davies-Bouldin Index.
+- Calinski-Harabasz Index.
+
+**Final dashboard configuration: K-Means with K = 3.**
+
+Although the internal validation metrics favor K = 2, K = 3 is retained as a business-oriented choice to distinguish three interpretable customer profiles.
+
+The final configuration uses:
+
+- `n_clusters = 3`
+- `n_init = 20`
+- `random_state = 42`
+
+### 3.6 Anomaly Detection
+
+Anomaly detection is used to identify customers with unusual behavioral patterns.
+
+The project includes an analysis of customer anomalies and an exported anomaly report used by the dashboard.
+
+Customers flagged by multiple detection methods can be examined for further investigation.
+
+An anomaly is an indicator requiring verification, not proof of fraudulent behavior.
+
+### 3.7 Customer Profiling & Interpretation
+
+After clustering, each group is analyzed to understand its behavioral characteristics.
+
+The dashboard distinguishes three customer profiles:
+
+| Cluster | Customer Segment | Business Interpretation |
+|---|---|---|
+| 0 | Highly Active, High-Value Buyers | Customers with strong purchasing activity and high spending. |
+| 1 | Customers Without Completed Purchases | Customers who have not completed purchases. |
+| 2 | Intermediate-Activity Buyers | Customers with moderate purchasing activity. |
+
+Each segment is associated with specific marketing and retention recommendations.
+
+---
+
+## 📊 4. Interactive Streamlit Dashboard
+
+The project includes an interactive dashboard developed with Streamlit.
+
+It provides two main sections:
+
+### A. Segments & Recommendations
+
+- Overview of the three customer segments.
+- Number and percentage of customers per segment.
+- Total revenue and revenue contribution per segment.
+- Median customer spending.
+- Median completed orders, sessions and recency.
+- Revenue distribution visualization.
+- Individual segment profiling.
+- Personalized business recommendations.
+- Identification of customers with elevated churn risk.
+- Examination of customers flagged by anomaly detection.
+
+### B. Customer Explorer
+
+An interactive customer exploration interface providing:
+
+- Customer search by ID, country or spending amount.
+- Filtering by customer segment.
+- Filtering by minimum churn risk score.
+- Configurable pagination (25, 50 or 100 customers).
+- Display of relevant customer information.
+- CSV export of filtered customer records.
+
+---
+
+## 💡 5. Business Recommendations
+
+The segmentation results support different marketing strategies depending on customer behavior.
+
+| Customer Segment | Recommended Strategy |
 |---|---|
-| PCA | Variance expliquée, décorrélation avant clustering |
-| t-SNE / UMAP | Visualisation 2D des segments |
+| Highly Active, High-Value Buyers | Premium cross-selling, loyalty benefits and priority retention. |
+| Customers Without Completed Purchases | Conversion campaigns, wishlist reminders and first-purchase incentives. |
+| Intermediate-Activity Buyers | Encourage repeat purchases through complementary recommendations and personalized follow-ups. |
 
-### 4. Clustering (comparaison de plusieurs algorithmes)
-| Algorithme | Pourquoi |
-|---|---|
-| K-Means | Baseline rapide et interprétable |
-| Gaussian Mixture | Appartenance probabiliste, clusters elliptiques |
-| Clustering hiérarchique | Dendrogramme, structure imbriquée |
-| DBSCAN / HDBSCAN | Clusters de forme libre + détection du bruit |
+Additional business actions include:
 
-**Choix du nombre de clusters :** méthode du coude, score de silhouette, Davies-Bouldin, Calinski-Harabasz, BIC/AIC (GMM), et **stabilité** par ré-échantillonnage (bootstrap + indice de Rand ajusté).
+- Monitoring customers with elevated churn risk.
+- Investigating unusual purchasing patterns.
+- Designing targeted marketing campaigns.
+- Evaluating campaign effectiveness through experiments.
 
-### 5. Détection d'anomalies
-Isolation Forest, Local Outlier Factor et distance de Mahalanobis pour repérer les clients atypiques.
+---
 
-### 6. Profilage & interprétation
-- Moyennes/médianes par segment, radar charts, heatmaps
-- Nom parlant par segment (ex. « Chasseurs de promos », « Fidèles premium », « Dormants »)
-- Arbre de décision peu profond *uniquement pour expliquer* les clusters (pas pour prédire)
+## 🗂️ 6. Repository Structure
 
-## 📊 Résultats
-
-> `[À COMPLÉTER après les analyses]`
-
-| Segment | Taille | Caractéristiques | Action recommandée |
-|---|---|---|---|
-| Segment 1 | x % | … | … |
-| Segment 2 | x % | … | … |
-| Segment 3 | x % | … | … |
-
-**Métriques retenues :** silhouette = `…`, Davies-Bouldin = `…`, k optimal = `…`
-
-**Insights clés :**
-- `[ex. 18 % des clients génèrent 52 % du chiffre d'affaires]`
-- `[ex. un segment à forte activité mais fort taux de retour]`
-
-## 💡 Recommandations business
-- 🎯 **Ciblage :** campagnes différenciées par segment
-- 🔁 **Rétention :** relance des segments à risque avant le churn
-- 💎 **Montée en gamme :** offres de cross-sell pour les segments à fort potentiel
-- 🚨 **Contrôle :** revue des anomalies détectées
-
-## 🗂️ Structure du projet
-
-```
-.
-├── data/
-│   ├── raw/              # CSV Kaggle (non versionné)
-│   └── processed/
+```text
+Customer-Segmentation-Insights/
+│
 ├── notebooks/
-│   ├── 01_EDA.ipynb
-│   ├── 02_features_Engineering.ipynb
-│   ├── 03_Standarisation.ipynb
-│   ├── 04_dimensionality_reduction.ipynb
-│   ├── 05_clustering.ipynb
-│   ├── 06_anomaly_detection.ipynb
-│   ├── 07_profilage_et_interpretation.ipynb
-│   └── 08_recommendation_business.ipynb
-├── static/segmentation-dashboard.html
-├── app.py                # application Streamlit
+│   └── Jupyter notebooks for the different
+│       stages of the data science workflow
+│
+├── static/
+│   └── segmentation-dashboard.html
+│
+├── app.py
+│   └── Interactive Streamlit dashboard
+│
 ├── prepare_streamlit_data.py
+│   └── Generates the final K-Means k=3 assignments
+│
 ├── requirements.txt
+│   └── Project dependencies
+│
 └── README.md
 ```
 
-## 🚀 Installation & exécution
+### Local Data Structure
 
-```bash
-git clone https://github.com/<ton-user>/<ton-repo>.git
-cd <ton-repo>
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+The following directories and files must be generated locally:
 
-# Téléchargement des données (API Kaggle configurée)
-kaggle datasets download -d datascikhan/e-commerce-customer-behavior-dataset-2026 -p data/raw --unzip
-
-jupyter lab
+```text
+data/
+└── processed/
+    ├── df_scaled.csv
+    ├── customers_clusters.csv
+    ├── customers_clusters_k3.csv
+    └── anomaly_detection_all_customers.csv
 ```
 
-### Application Streamlit
+The anomaly detection export is optional for the dashboard. If it is absent, the corresponding anomaly information is not displayed.
 
-Après avoir généré `data/processed/df_scaled.csv` et `customers_clusters.csv` avec les notebooks de préparation et de clustering :
+The generated customer data is excluded from the Git repository.
+
+---
+
+## 🚀 7. Installation & Execution
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/OmarDrira12/Customer-Segmentation-Insights.git
+
+cd Customer-Segmentation-Insights
+```
+
+### Step 2: Create a Virtual Environment
+
+**Windows:**
+
+```bash
+python -m venv .venv
+
+.venv\Scripts\activate
+```
+
+**Linux / macOS:**
+
+```bash
+python -m venv .venv
+
+source .venv/bin/activate
+```
+
+### Step 3: Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Step 4: Prepare the Dataset
+
+Download the dataset from Kaggle and execute the project notebooks in the appropriate order.
+
+Generate the following processed files:
+
+- `data/processed/df_scaled.csv`
+- `data/processed/customers_clusters.csv`
+
+The files must contain aligned customer records in the same order.
+
+If anomaly detection results are available, also generate:
+
+- `data/processed/anomaly_detection_all_customers.csv`
+
+### Step 5: Generate K-Means k=3 Assignments
+
+Execute:
 
 ```bash
 python prepare_streamlit_data.py
+```
+
+This script applies K-Means with three clusters and generates:
+
+```text
+data/processed/customers_clusters_k3.csv
+```
+
+### Step 6: Launch the Dashboard
+
+```bash
 streamlit run app.py
 ```
 
-Le script crée `customers_clusters_k3.csv` avec K-Means (`k=3`, `n_init=20`, `random_state=42`). L’application affiche les effectifs et parts du CA, les profils et actions par segment, les relances churn, les anomalies, ainsi qu’un onglet Clients avec recherche par ID, pays ou montant, filtre de segment, pagination et export CSV. Le tableau utilise les étiquettes K-Means exactes. Les données clients restent hors Git ; chaque utilisateur doit les préparer localement.
-
-## 🛠️ Stack
-Python · pandas · scikit-learn · Streamlit · Jupyter
-
-## ⚖️ Limites & pistes d'amélioration
-- Le clustering dépend fortement des variables choisies et de leur échelle
-- Vérifier si les données sont synthétiques : les segments peuvent être moins marqués qu'en réel
-- Pistes : clustering de séquences d'achats, modèle de CLV par segment, application Streamlit pour explorer les segments, A/B test des actions marketing
-
-## 👤 Auteur
-**[Ton Nom]** · [LinkedIn](https://linkedin.com/in/...) · [Portfolio](https://...)
+Streamlit will launch the application in your browser.
 
 ---
-*Projet réalisé à des fins pédagogiques et de portfolio.*
+
+## 🛠️ 8. Technologies & Libraries
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| Pandas | Data manipulation and analysis |
+| Scikit-learn | Machine learning and clustering |
+| Streamlit | Interactive dashboard development |
+| Jupyter Notebook | Data exploration and experimentation |
+
+---
+
+## ⚠️ 9. Limitations & Future Improvements
+
+- Evaluate clustering stability using different initialization strategies.
+- Investigate alternative clustering algorithms.
+- Improve customer profiling through additional behavioral features.
+- Develop more advanced customer lifetime value analysis.
+- Evaluate retention strategies through A/B testing.
+- Extend the dashboard with additional visualizations and analytical capabilities.
+
+---
+
+## 👥 10. Project Contributors
+
+**Customer Segmentation & Insights**
+
+Omar Drira 
+Mohamed Yassine Boudawara
+
+---
+
+*Academic project focused on unsupervised machine learning, customer analytics and business intelligence.*
